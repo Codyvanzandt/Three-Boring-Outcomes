@@ -1,0 +1,17 @@
+"0","engagement_data <- read_csv(here(""data"", ""engagement_data.csv"")) %>%"
+"0","  group_by(game_pk) %>%"
+"0","  filter(n() == 2) %>%"
+"0","  summarize("
+"0","    total_comments = sum(number_comments)"
+"0","  )"
+"2","[1mRows: [22m[34m4234[39m [1mColumns: [22m[34m4[39m
+"
+"2","[36m──[39m [1mColumn specification[22m [36m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
+[1mDelimiter:[22m "",""
+[31mchr[39m (2): reddit_url, team_subreddit
+[32mdbl[39m (2): game_pk, number_comments
+"
+"2","
+[36mℹ[39m Use `spec()` to retrieve the full column specification for this data.
+[36mℹ[39m Specify the column types or set `show_col_types = FALSE` to quiet this message.
+"

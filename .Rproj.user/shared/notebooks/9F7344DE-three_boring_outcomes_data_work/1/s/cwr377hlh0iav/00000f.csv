@@ -1,0 +1,42 @@
+"0","summary(mixed_effects_model)"
+"1","Linear mixed model fit by REML ['lmerMod']
+Formula: total_comments ~ total_runs + run_differential + weekend + single +      double + triple + home_run + strikeout + walk + hit_by_pitch +  
+    sac_fly + sac_bunt + field_error + (1 | team_name_home) +      (1 | team_name_away)
+   Data: model_data
+
+REML criterion at convergence: 28996.2
+
+Scaled residuals: 
+    Min      1Q  Median      3Q     Max 
+-3.4196 -0.5640 -0.0966  0.4233  8.5645 
+
+Random effects:
+ Groups         Name        Variance Std.Dev.
+ team_name_away (Intercept) 897059   947.1   
+ team_name_home (Intercept) 997433   998.7   
+ Residual                   895783   946.5   
+Number of obs: 1747, groups:  team_name_away, 28; team_name_home, 27
+
+Fixed effects:
+                 Estimate Std. Error t value
+(Intercept)      1075.318    308.136   3.490
+total_runs         68.588     11.602   5.912
+run_differential  -75.251      9.172  -8.205
+weekend          -132.072     45.881  -2.879
+single              2.750      8.425   0.326
+double             29.611     15.356   1.928
+triple             64.514     45.726   1.411
+home_run          -17.554     20.964  -0.837
+strikeout          21.238      5.875   3.615
+walk               33.677      9.440   3.567
+hit_by_pitch       20.249     26.047   0.777
+sac_fly            18.981     33.087   0.574
+sac_bunt          195.188     49.037   3.980
+field_error        48.538     35.706   1.359
+"
+"2","G3;
+Correlation matrix not shown by default, as p = 14 > 12.
+Use print(x, correlation=TRUE)  or
+    vcov(x)        if you need it
+
+g"

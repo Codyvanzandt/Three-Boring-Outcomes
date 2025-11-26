@@ -1,0 +1,100 @@
+---
+title: "Three Boring Outcomes"
+author: "Cody VanZandt"
+format: pdf
+editor: visual
+execute:
+  warning: false
+  error: false
+  echo: false
+---
+
+## Abstract
+
+Recent years have seen Major League Baseball enact a curious series of rule changes. Outlawing the shift, instituting the universal designated hitter, putting pitchers on the clock,
+limiting disengagements, restricting the use of position player pitchers. Each change was made, one could be assured, for the betterment of baseball. Although what elements of baseball
+had been worsened and who stood to benefit from the would-be bettering was only ever vaguely articulated. Around the same time and by no mere coincidence, an equally curious phrase
+began wiggling its way into online forums, news articles, and the mouths of baseball pundits. These changes, they said and wrote, were made in service of 
+"putting a more entertaining product on the field." It's a phrase optimized for agreeability. After all, surely no one wants to see a *less* entertaining product on the field? But for all its reasonableness, there's something unsettling about the phrase. It might be easy to like, but it's hard to love. Unless, of course, you are a management consultant. It also rhymes rather too much with the phrase "for the good of the American people," which has traditionally prompted clear thinking Americans to think rather a lot about European immigration policies.
+
+In this paper, we interrogate the product on the field and determine what exactly makes it entertaining. Is it all about offense, as recent rule changes suggest? And if so, then what sort of offense entertains best? Savvy sabermetricians are broadly responsible for the proliferation of "Three True Outcome (TTO)" baseball. It's certainly effective, but there's ample disagreement about whether it's any fun to watch. Do fans actually yearn for small ball, with its many singles, steals, and sacrifices? The answers have ramifications for MLB administrators, player and coach associations, front offices, and the dizzying array of hangers-on who make money when the on-field product is deemed particularly entertaining. Rules can be changed, talk show hosts informed, players bemused -- plenty of folks like baseball, but far fewer know why.
+
+## Data
+
+On the theory that entertainment is correlated with the volume of online discourse, we examine the Reddit communities (read: *subreddits*) for 29 of the 30 Major League Baseball teams. The Athletics cannot catch a break; their online world is in a state of disarray owing to a "two popes" style schism between competing subreddits affiliated with Oakland and Sacramento. The other teams, however, each maintain a forum thread for each of their team's regular season games. At least in theory. The communities are messy and Reddit has not been an overly friendly data partner in recent years, but we are still able to identify both the home and away team game threads for 72% (1749/2430) of the 2025 regular season games. The missingness, as best we can tell from early experiments, is effectively random and shouldn't overly bias the results. For each game, we compute the total number of Reddit comments across the two game threads and associate this comment number with game metrics obtained from statsapi.mlb.com via the sabRmetrics package. Currently, the metrics are mostly counts of in-game events (singles, doubles, strikeouts, etc).
+
+
+## Methods
+
+As a minimum viable product, we model total comments using a Gaussian-family linear mixed effects model, with random effects for teams to account for differences in subreddit size.
+The game metrics and counts of in-game events are treated as fixed effects. 
+
+A Poisson, Negative Binomial, or similar count model might be more appropriate, but the Gaussian works well as kind of first-order approximation. Notably: the total numbers of comments are sufficiently large and the standard deviations sufficiently small such that the Gaussian model does not predict negative values. As a bonus, the Gaussian model allows us to interpret fixed effect coefficients directly as, for example, the number of additional comments added by an additional home run.
+
+## Initial Results
+
+```{r}
+library(tidyverse)
+library(lme4)
+library(here)
+
+model_data <- read_csv(here("data", "model_data.csv"))
+
+mixed_effects_model <- lmer(
+  total_comments ~ 
+    total_runs + run_differential + weekend +
+    single + double + triple + home_run +
+    strikeout + walk + hit_by_pitch +
+    sac_fly + sac_bunt +
+    field_error +
+    (1 | team_name_home) +
+    (1 | team_name_away),
+  data = model_data,
+)
+
+fixed_effects <- fixef(mixed_effects_model)
+model_coefficients <- tibble(event = names(fixed_effects), coefficient = fixed_effects) %>%
+  filter(event != "(Intercept)") %>% 
+  mutate(
+    event = fct_reorder(event, coefficient),
+    sign = if_else(coefficient >= 0, "Positive", "Negative"),
+    event_label = str_replace_all(event, "_", " ") %>% str_to_title(),
+    event_label = fct_reorder(event_label, coefficient)
+  )
+
+max_abs <- max(abs(model_coefficients$coefficient), na.rm = TRUE)
+  
+ggplot(model_coefficients, aes(x = event_label, y = coefficient, fill = sign)) +
+  geom_col(width = 0.7) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  coord_flip() +
+  scale_y_continuous(
+    limits = c(-max_abs, max_abs),
+    expand = expansion(mult = c(0.05, 0.05))
+    ) +
+  scale_fill_manual(
+    values = c("Positive" = "steelblue4","Negative" = "firebrick"),
+    guide = "none"
+    ) +
+  labs(
+    x = NULL,
+    y = "Comments Added",
+    title = "Comments Added Per Event",
+  ) +
+  theme_minimal(base_size = 13) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank()
+  )
+```
+
+Early results suggest that the platonic high-engagement game would be a close (i.e., small run differential), high scoring, weekday affair.
+The mean game receives 2142 comments, suggesting a strong baseline level of engagement regardless of how games play out. Offense is popular; even after accounting for total runs, singles, doubles, and triples all add successively more comments, although the home run notably decreases comments by a small amount. This last fact, taken together with the +200 contribution of the sacrifice bunt, suggests that small ball *may* be more popular than TTO play, although this initial experiment is hardly conclusive.
+
+## Future Work
+
+Future work will include metrics for intra- and inter-division and league play, team records, win probability deltas, launch angles and velocities, and other more detailed game metrics. With this increase in variables, we also intended to consider regularized mixed effects models with interaction terms, as well as interpretable statistical machine learning approaches like gradient boosted decision trees. SHAP values, deviance computations on nested models, and other interpretability aides may also figure into the final methodology. We also intend to engineer better features for separating small ball from TTO play: singles as a fraction of hits, stolen base attempts, swing speed, and so on.
+
+
+
+
